@@ -50,7 +50,6 @@ def calculate_market_impact(shares_owned, adv, volatility):
 
     raw_days = shares_owned / (0.20 * adv)
     days_to_exit = max(1.0, raw_days)
-
     vol_pct = volatility * 100.0 if volatility <= 1.0 else volatility
     slippage_pct = 0.05 + 0.5 * vol_pct * math.sqrt(shares_owned / adv)
 
@@ -63,9 +62,8 @@ def rebalance_to_equal_risk(risk_contributions, weights):
     target_rc = 100.0 / len(risk_contributions)
     adjusted = []
     for rc, w in zip(risk_contributions, weights):
-        if rc <= 0:
-            raise ValueError("Risk contributions must be positive")
-        adjusted.append(w * (target_rc / rc))
+        effective_rc = rc if rc > 0 else 0.01
+        adjusted.append(w * (target_rc / effective_rc))
     total = sum(adjusted)
     return np.array([a / total for a in adjusted], dtype=float)
 
@@ -100,7 +98,6 @@ def load_portfolio(filepath="portfolio.csv"):
                     tickers.append(STOCK_MAP[name])
                     shares.append(qty)
                 else:
-                    # print(f"Notice: '{row[0].strip()}' is not in the recognized stock list.")
                     ticker = row[0].strip().upper()
                     stock_names.append(name)
                     tickers.append(ticker)
@@ -112,25 +109,41 @@ def load_portfolio(filepath="portfolio.csv"):
     return stock_names, tickers, shares
 
 
+def save_csv(filename, df):
+    with open(filename, "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["Date"] + list(df.columns))
+        for date, row in df.iterrows():
+            writer.writerow([date.strftime("%Y-%m-%d")] + list(row))
+
+
 def load_data(tickers):
     try:
         import yfinance as yf
         print(f"Fetching live data for: {', '.join(tickers)}...")
-        df = yf.download(tickers, period="60d", progress=False, timeout=5)
+        df = yf.download(tickers, period="60d", progress=False, timeout=15)
         if not df.empty and "Close" in df and "Volume" in df:
             close = df["Close"][tickers].ffill().bfill().round(2)
             volume = df["Volume"][tickers].ffill().bfill().astype(int)
-            close.to_csv("live_prices.csv")
-            volume.to_csv("live_volumes.csv")
+            save_csv("live_prices.csv", close)
+            save_csv("live_volumes.csv", volume)
             print("Loaded live data from Yahoo Finance.")
             return close, volume
-    except Exception as e:
-        print(f"Live fetch unavailable ({e}). Using offline data.")
 
-    print("Loading offline data from prices.csv & volumes.csv...")
-    close = pd.read_csv("prices.csv", index_col=0)[tickers]
-    volume = pd.read_csv("volumes.csv", index_col=0)[tickers]
-    return close, volume
+    except Exception:
+        print("Live fetch unavailable. Checking local cache...")
+
+    try:
+        close = pd.read_csv("prices.csv", index_col=0)
+        volume = pd.read_csv("volumes.csv", index_col=0)
+        missing = [t for t in tickers if t not in close.columns]
+        if missing:
+            sys.exit(f"Offline error: Cached data missing tickers {', '.join(missing)}. Connect to internet.")
+        print("Loaded cached offline data.")
+        return close[tickers], volume[tickers]
+
+    except FileNotFoundError:
+        sys.exit("Error: No internet connection and no cached CSV files found. Please connect to the internet and try again.")
 
 
 def main():
@@ -173,9 +186,13 @@ def main():
         print(f"{stock_names[i]:<12} | {tickers[i]:<12} | {w_pct:>8.1f}% | {rc[i]:>8.1f}% | {note}")
 
     top2 = sum(sorted(rc, reverse=True)[:2])
+    max_risk_diff = max(rc[i] - (weights[i] * 100) for i in range(n))
     if top2 >= 60.0:
         print(f"\nWarning: Top 2 stocks make up {top2:.1f}% of total portfolio risk!")
         print("High concentration significantly increases vulnerability to drawdowns.")
+    elif max_risk_diff < 10.0 and n >= 2:
+        print("\nGood news: Portfolio is well-balanced across both weight and risk.")
+        print("No single stock or pair of stocks is creating excessive risk concentration.")
 
     print("\n2. Liquidity & Market Impact:")
     print(f"{'Ticker':<12} | {'Shares':<10} | {'ADV':<12} | {'Days to Exit':<12} | {'Slippage %'}")
