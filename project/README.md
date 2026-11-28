@@ -14,7 +14,7 @@ I built this as my final project for CS50P. I am a third-year Computer Science s
 
 Before running project you should have portfolio.csv file with project.py in same folder.
 
-Run command: python project.py
+Run command: `python project.py`
 
 `portfolio.csv` has two columns: stock name and shares owned. For example:
 
