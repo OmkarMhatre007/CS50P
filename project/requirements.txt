@@ -2,6 +2,3 @@ numpy
 pandas
 yfinance
 pytest
-math
-csv 
-sys

@@ -125,13 +125,13 @@ def load_data(tickers):
         if not df.empty and "Close" in df and "Volume" in df:
             close = df["Close"][tickers].ffill().bfill().round(2)
             volume = df["Volume"][tickers].ffill().bfill().astype(int)
-            save_csv("live_prices.csv", close)
-            save_csv("live_volumes.csv", volume)
+            save_csv("prices.csv", close)
+            save_csv("volumes.csv", volume)
             print("Loaded live data from Yahoo Finance.")
             return close, volume
 
     except Exception:
-        print("Live fetch unavailable. Checking local cache...")
+        print("Live fetch unavailable. Checking old cache...")
 
     try:
         close = pd.read_csv("prices.csv", index_col=0)
