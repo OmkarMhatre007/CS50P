@@ -4,7 +4,7 @@
 
 #### Description:
 
-Risk Ghost Ghost Analyzer is a command-line tool that shows retail investors the hidden risk in their stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much risk each stock is actually causing, how many days it would take to exit each position, and what it would cost in slippage to sell it.
+Risk Ghost Stock Analyzer is a command-line tool that shows retail investors the hidden risk in their stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much risk each stock is actually causing, how many days it would take to exit each position, and what it would cost in slippage to sell it.
 
 The idea came from a simple observation. A portfolio can look diversified because money is spread across many stocks, but still be concentrated because one volatile stock, or two correlated stocks, are driving most of the risk. For example, META can be 45% of your money but 59% of your risk. That extra hidden risk is what I call the Ghost. Risk Ghost makes the Ghost visible.
 

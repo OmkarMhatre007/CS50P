@@ -4,6 +4,7 @@ import math
 import numpy as np
 import pandas as pd
 
+
 STOCK_MAP = {
     'apple': 'AAPL',
     'nvidia': 'NVDA',
