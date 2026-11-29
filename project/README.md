@@ -53,6 +53,24 @@ This table suggests new weights so that each stock contributes equal risk. The f
 
 The program also prints portfolio daily and annualized volatility, and the historical 60-day max drawdown for each stock.
 
+## Currency Note
+
+Risk Ghost does NOT convert currency.
+
+- If you mix Indian stocks (`RELIANCE.NS`, `TATASTEEL.NS`) in ₹ and US stocks (`AAPL`, `MSTR`) in $, the portfolio value and Weight % are calculated by adding ₹ + $ directly, with no USD/INR conversion.
+- This is intentional for 【entity-CS50¦canonical_name=CS50】 scope - to keep the code simple and explainable.
+
+What is still correct without conversion:
+- Daily Returns % - currency-invariant, a 2% move is 2% in any currency
+- Volatility %, Correlation, Risk Contribution % - all based on returns, so they are also currency-invariant
+
+What is NOT correct without conversion:
+- Portfolio Value in ₹ or $
+- Weight % when mixing ₹ and $ stocks
+- Rebalance % when mixing ₹ and $ stocks
+
+For a real-world portfolio, use only one currency at a time - either all `.NS` Indian stocks, or all US stocks. Do not mix them if you want Weight % to be accurate.
+
 ### Files in ~/project
 
 - `project.py` - The main program. Contains all logic and the `main()` function that runs the CLI.
