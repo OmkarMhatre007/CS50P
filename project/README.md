@@ -1,123 +1,77 @@
-# Risk Ghost Stock - Portfolio Risk Analyzer
+# Risk Ghost - Portfolio Risk Analyzer
 
 #### Video Demo: <URL HERE>
 
 #### Description:
 
-Risk Ghost Stock Analyzer is a command-line tool that shows retail investors the hidden risk in their stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much risk each stock is actually causing, how many days it would take to exit each position, and what it would cost in slippage to sell it.
+Risk Ghost is a command-line tool that shows the hidden risk inside a stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much of the total risk each stock actually causes, how many days it would take to exit each position, and what selling could cost in slippage.
 
-The idea came from a simple observation. A portfolio can look diversified because money is spread across many stocks, but still be concentrated because one volatile stock, or two correlated stocks, are driving most of the risk. For example, META can be 45% of your money but 59% of your risk. That extra hidden risk is what I call the Ghost. Risk Ghost makes the Ghost visible.
+The idea came from a simple observation: a portfolio can look diversified by weight and still be concentrated by risk. In one of my test portfolios, NVDA was only 13.9% of the money but 43.0% of the risk. In a more extreme test, it was 84.0% of the money and 98.1% of the risk, and exiting it would take 4.0 days. I call this risk you cannot see in the weights the "Ghost". I built this for CS50P using what I learned in Statistics about variance and covariance. These test portfolios are made up, not real fund holdings.
 
-I built this as my final project for CS50P. I am a third-year Computer Science student, and I used what I learned in my Statistics course about covariance, correlation, and variance to build the core logic. I wanted a tool that I could actually use for my own portfolio, which has both Indian stocks from NSE and US stocks from NASDAQ, without needing a Bloomberg terminal.
+*Risk Ghost is an educational tool. It uses historical data, does not predict prices, and is not financial advice.*
 
 ### How to Run
 
-Before running project you should have portfolio.csv file with project.py in same folder.
-
-Run command: `python project.py`
-
-`portfolio.csv` has two columns: stock name and shares owned. For example:
+1. `pip install -r requirements.txt`
+2. Put a `portfolio.csv` file next to `project.py`. The first row is a header and is skipped. Each other row has a stock name and a share count:
 
 ```
 Stock names,No. of shares holds
-meta,10
 nvidia,5
 reliance,20
+AAPL,15
 ```
 
-The program fetches the last 60 days of live prices and volumes from Yahoo Finance, calculates everything, and prints three tables in the terminal.
+3. Run `python project.py` (or `python project.py other_file.csv`).
 
-### What It Does
+Friendly names like `nvidia` are converted to tickers with a dictionary in the code. Any ticker such as `AAPL` or `RELIANCE.NS` also works. The program downloads about 60 trading days of prices and volumes from Yahoo Finance and prints the results.
 
-**1. Weight vs True Risk Contribution**
+### What It Prints
 
-This is the main table. For each stock it shows Weight % and Risk %.
+**1. Weight vs True Risk Contribution.** Risk % uses Euler decomposition: each stock's weight times its marginal contribution to portfolio volatility, based on the covariance matrix of daily returns. The values add up to 100%. A stock is flagged *High Risk Contribution* if `Risk % - Weight % >= 10` and *Low Risk* if it is `<= -5`. If the top 2 stocks carry 60% or more of the risk, a concentration warning is printed.
 
-Risk % is calculated with Euler decomposition. Portfolio variance is `w^T * Cov * w`, where `w` is the weight vector and `Cov` is the covariance matrix of daily returns. The risk contribution of each stock is its weight times its marginal contribution to portfolio volatility, divided by total volatility. The contributions sum to 100%, so the user can directly compare weight and risk.
+**2. Liquidity and Market Impact.** Days to Exit is `Shares / (0.20 * ADV)` with a minimum of 1.0 day, assuming I can sell only 20% of daily volume. Slippage is `0.05 + 0.5 * volatility * sqrt(Shares / ADV)`, a simplified square-root impact model.
 
-A stock is flagged as **High Risk Contributor** when `Risk % - Weight % >= 10`. It is flagged as **Low Risk** when the difference is `<= -5`. Otherwise it is **Normal**.
+**3. Lower-Risk Weight Suggestion.** For each stock, `New Weight = Old Weight * (Target Risk / Current Risk)`, where the target is `100 / number of stocks`, then the weights are normalized to sum to 1. It is a one-step heuristic, so the result is closer to balanced risk, not exactly equal.
 
-After the table, if the top 2 stocks together make up `>= 60%` of total risk, the program prints a warning about concentration. If no stock is far above its weight, it prints that the portfolio is well-balanced.
+It also prints portfolio volatility (daily and annualized) and each stock's max drawdown.
 
-**2. Liquidity and Market Impact**
+### Files
 
-For each stock it shows Shares, Average Daily Volume (ADV), Days to Exit, and Slippage %.
+- `project.py` - the program and `main()`.
+- `test_project.py` - 7 Pytest tests that run offline.
+- `requirements.txt` - `numpy`, `pandas`, `yfinance`, `pytest`.
+- `portfolio.csv` - the sample portfolio. `prices.csv` and `volumes.csv` are created automatically as an offline cache.
 
-Days to Exit is `Shares / (0.20 * ADV)`, with a minimum of 1.0 day. I use only 20% of ADV because selling a large part of daily volume would crash the price. This is a standard prudence rule used by institutions. The 1.0 day floor is for retail reality in India, where settlement is T+1, so even one share takes a day.
+Functions in `project.py`:
 
-Slippage is `0.05 + 0.5 * volatility * sqrt(Shares / ADV)`. The 0.05% is the base cost for brokerage, taxes, and spread. The second part grows with volatility and with how large my position is compared to daily volume. This is a simplified version of the Almgren-Chriss market impact model, adapted for retail.
+- `calculate_risk_contribution(weights, cov_matrix)` - risk % per stock.
+- `calculate_market_impact(shares_owned, adv, volatility)` - returns `(slippage %, days to exit)`. Raises `ValueError` for bad inputs.
+- `rebalance_to_lower_risk(risk_contributions, weights)` - the suggested weights.
+- `calculate_max_drawdown(prices)` - worst fall from a peak, in %.
+- `load_portfolio(filepath)` - reads the CSV and converts names to tickers.
+- `save_csv(filename, df)` - saves downloaded data with dates as `YYYY-MM-DD`.
+- `load_data(tickers)` - live download, with a fallback to the saved CSV files.
+- `main()` - runs the full diagnostic.
 
-**3. Equal Risk Rebalance Suggestion**
+### Design Choices
 
-This table suggests new weights so that each stock contributes equal risk. The formula is `New Weight = Old Weight * (Target Risk / Current Risk)`, then normalized to sum to 1. It is unlevered and simple, unlike institutional risk parity which uses leverage. It is a suggestion, not financial advice.
+**Risk contribution, not just volatility.** A stock's own volatility does not say how it affects the whole portfolio. The covariance matrix captures both volatility and how stocks move together.
 
-The program also prints portfolio daily and annualized volatility, and the historical 60-day max drawdown for each stock.
+**60 days of live data.** Recent risk matters most for a diagnostic checked often. The trade-off is that about 60 returns is a small sample.
 
-## Currency Note
+**The rebalance bug.** My first version was called `rebalance_to_equal_risk` and replaced non-positive risk values with 0.01. On an 8-stock test, XOM and KO had slightly negative risk, so the suggestion gave them 52.0% and 47.4%, which created the very concentration the tool should find. I fixed it with `max(rc, target_rc * 0.25)`, limiting any weight to a 4x increase. The highest suggestion in that test became 22.1%. I also renamed the function to `rebalance_to_lower_risk`, because it does not give exactly equal risk.
 
-Risk Ghost does NOT convert currency.
+**1.0 day minimum for Days to Exit.** Positions requiring less than a full day of trading volume to liquidate are rounded up to 1.0 day for clarity.
 
-- If you mix Indian stocks (`RELIANCE.NS`, `TATASTEEL.NS`) in ₹ and US stocks (`AAPL`, `MSTR`) in $, the portfolio value and Weight % are calculated by adding ₹ + $ directly, with no USD/INR conversion.
-- This is intentional for 【entity-CS50¦canonical_name=CS50】 scope - to keep the code simple and explainable.
+**No currency conversion.** Returns-based numbers (volatility, correlation, risk %) stay valid in any currency, but portfolio value and weights add prices directly. Use one currency per portfolio.
 
-What is still correct without conversion:
-- Daily Returns % - currency-invariant, a 2% move is 2% in any currency
-- Volatility %, Correlation, Risk Contribution % - all based on returns, so they are also currency-invariant
-
-What is NOT correct without conversion:
-- Portfolio Value in ₹ or $
-- Weight % when mixing ₹ and $ stocks
-- Rebalance % when mixing ₹ and $ stocks
-
-For a real-world portfolio, use only one currency at a time - either all `.NS` Indian stocks, or all US stocks. Do not mix them if you want Weight % to be accurate.
-
-### Files in ~/project
-
-- `project.py` - The main program. Contains all logic and the `main()` function that runs the CLI.
-- `test_project.py` - Pytest tests for 7 functions. Tests use fixed inputs so they run offline without internet, except `load_data` which tests the offline fallback.
-- `requirements.txt` - Lists `numpy`, `pandas`, `yfinance`, and `pytest` - the only third-party packages needed.
-- `README.md` - This file.
-- `portfolio.csv` - Sample portfolio used in the demo. Must have header `Stock,Shares`.
-
-`project.py` contains 8 functions:
-
-- `calculate_risk_contribution(weights, cov_matrix)` - Returns risk contribution % for each stock. Returns zeros if portfolio variance is 0.
-- `calculate_market_impact(shares_owned, adv, volatility)` - Returns (slippage %, days to exit). Raises ValueError for negative shares, ADV <= 0, or negative volatility. Returns (0.0, 0.0) if shares == 0.
-- `rebalance_to_equal_risk(risk_contributions, weights)` - Returns suggested equal-risk weights. Raises ValueError if inputs are empty. Uses 0.01 for non-positive RC to avoid division by zero.
-- `calculate_max_drawdown(prices)` - Returns the worst peak-to-trough fall in %. Returns 0.0 if 1 or fewer prices.
-- `load_portfolio(filepath)` - Reads `portfolio.csv`. Supports friendly names like `meta`, `reliance`, `tata motors` via `STOCK_MAP`, and also accepts any ticker directly like `AAPL` or `RELIANCE.NS`. The fallback lowercases the name, so `MSTR` becomes `mstr` for display but ticker stays `MSTR`. Raises ValueError if no stocks found.
-- `save_csv(filename, df)` - Writes a DataFrame to CSV with Date as first column in YYYY-MM-DD format. Used to save `prices.csv` and `volumes.csv`.
-- `load_data(tickers)` - Fetches live data with `yfinance` for 60 days. If live fetch fails, it tries to load cached `prices.csv` and `volumes.csv`. If those are missing, it exits with an error asking to connect to internet.
-- `main()` - Parses `sys.argv[1]` as portfolio file, runs the full diagnostic, prints the 3 tables.
-
-### Design Choices I Debated
-
-**Why 60 days, not 365 days?** 60 days captures recent volatility and recent correlation. 365 days would mix old market regimes with new ones. For a retail diagnostic that is meant to be checked weekly, recent risk matters more than old risk.
-
-**Why live data from yfinance, not a static CSV?** A risk tool that uses old prices is misleading. The CLI always fetches the latest data on every run. The CSV files are only a fallback for offline testing, not the primary source.
-
-**Why not predict prices?** Risk Ghost does not predict whether a stock will go up or down. It only measures how much risk a stock is causing today. Prediction is a different problem and would need a machine learning model. This project is quantitative finance and applied statistics, not AI.
-
-**Why CLI, not a website?** For CS50P, a CLI is easier to test and to explain. The core functions are pure and testable. In the next version I plan to keep the same functions and add a Streamlit web app with Matplotlib charts and Monte Carlo simulation for future risk, so the same logic can be used by anyone in a browser.
-
-**Why floor Days to Exit at 1.0?** Early versions showed 0.01 days for small positions, which looked like a bug. In real retail trading, even a small sell takes one day to settle. The floor makes the output honest for retail users.
-
-**Why 10% diff and 60% top-2 thresholds?** These are my retail-friendly thresholds, not institutional rules. Hedge funds use VaR limits and stress tests. I chose 10% and 60% because a retail investor can understand them at a glance. I adapted institutional models (Euler, Almgren-Chriss) for retail use.
+**No price prediction.** Risk Ghost only measures current risk.
 
 ### Testing
 
-I wrote `test_project.py` with Pytest. It has 7 tests:
+`test_project.py` has one test per function. Examples: equal weights with no correlation give 50/50 risk, `(10000, 100000, 0.02)` gives slippage 0.37 and 1.0 day, a drawdown of `100 -> 120 -> 90` gives -25.0, and a negative risk input to the rebalance still gives weights that sum to 1 with no weight above 0.95. `test_load_data` blocks `yfinance` and uses a temporary folder to test the offline fallback. Run with `pytest test_project.py`.
 
-- `test_calculate_risk_contribution` - Checks equal weights give 50/50 risk, and zero covariance gives zeros.
-- `test_calculate_market_impact` - Checks ValueError for negative inputs, (0.0, 0.0) for 0 shares, and exact values (0.37, 1.0) and (0.76, 2.5) for known inputs.
-- `test_rebalance_to_equal_risk` - Checks ValueError for empty inputs, and that [80, 20] risk with [0.5, 0.5] weights rebalances to [0.2, 0.8].
-- `test_calculate_max_drawdown` - Checks 0.0 for empty / single / rising prices, and -25.0 for 100 -> 120 -> 90.
-- `test_load_portfolio` - Checks friendly name `apple` -> `AAPL` and direct ticker `MSTR`, and ValueError for empty file.
-- `test_save_csv` - Checks exact CSV output format.
-- `test_load_data` - Checks offline fallback to `prices.csv` / `volumes.csv` and SystemExit when no cache exists.
+### Limitations and Future Work
 
-Run with: `pytest test_project.py`
-
-### Future Work
-
-After CS50P, I plan to add a Streamlit interface, Matplotlib charts for Weight vs Risk, and Monte Carlo simulation to estimate Value at Risk. After that, I plan to write a short research paper comparing Risk Ghost with Risk Parity, Euler decomposition, and Almgren-Chriss models, and showing where those models miss retail constraints.
+The numbers use historical data, and correlations usually rise in a real crash, so real crash risk can be worse. Missing days are filled when markets have different holidays. With only 2 stocks, the top-2 warning always appears. Next I plan to add charts, a web interface, currency conversion, and stress tests with a proper risk-parity optimizer.
