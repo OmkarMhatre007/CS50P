@@ -5,7 +5,7 @@ import pandas as pd
 from project import (
     calculate_risk_contribution,
     calculate_market_impact,
-    rebalance_to_equal_risk,
+    rebalance_to_lower_risk,
     calculate_max_drawdown,
     load_portfolio,
     save_csv,
@@ -36,15 +36,16 @@ def test_calculate_market_impact():
     assert calculate_market_impact(50000, 100000, 0.02) == (0.76, 2.5)
 
 
-def test_rebalance_to_equal_risk():
+def test_rebalance_to_lower_risk():
     with pytest.raises(ValueError):
-        rebalance_to_equal_risk([], [])
+        rebalance_to_lower_risk([], [])
 
-    rebal = rebalance_to_equal_risk([80.0, 20.0], [0.5, 0.5])
+    rebal = rebalance_to_lower_risk([80.0, 20.0], [0.5, 0.5])
     assert np.allclose(rebal, [0.2, 0.8])
 
-    rebal_hedge = rebalance_to_equal_risk([-5.0, 105.0], [0.5, 0.5])
+    rebal_hedge = rebalance_to_lower_risk([-5.0, 105.0], [0.5, 0.5])
     assert np.isclose(sum(rebal_hedge), 1.0)
+    assert max(rebal_hedge) < 0.95
 
 
 def test_calculate_max_drawdown():

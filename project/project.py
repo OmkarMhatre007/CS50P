@@ -4,7 +4,9 @@ import math
 import numpy as np
 import pandas as pd
 
+# yfinance is imported inside load_data so it only loads when needed and is easy to test in test_project.py
 
+# So I can type "apple" in portfolio.csv instead of remembering AAPL every time
 STOCK_MAP = {
     'apple': 'AAPL',
     'nvidia': 'NVDA',
@@ -28,6 +30,7 @@ STOCK_MAP = {
 }
 
 
+# Tells me how much risk each stock really adds, not just how much money I put in that stock
 def calculate_risk_contribution(weights, cov_matrix):
     weights = np.array(weights, dtype=float)
     cov = np.array(cov_matrix, dtype=float)
@@ -39,6 +42,7 @@ def calculate_risk_contribution(weights, cov_matrix):
     return (weights * mrc / port_vol) * 100.0
 
 
+# If I try to sell too much at once, how many days it will take and how much price I will lose
 def calculate_market_impact(shares_owned, adv, volatility):
     if shares_owned < 0:
         raise ValueError("Shares owned cannot be negative")
@@ -57,18 +61,20 @@ def calculate_market_impact(shares_owned, adv, volatility):
     return round(float(slippage_pct), 2), round(float(days_to_exit), 2)
 
 
-def rebalance_to_equal_risk(risk_contributions, weights):
+# If I want every stock to carry lower risk, this is what the weights should have been. It is just a suggestion not 100% correct for no risk
+def rebalance_to_lower_risk(risk_contributions, weights):
     if len(risk_contributions) == 0 or len(weights) == 0:
         raise ValueError("Inputs cannot be empty")
     target_rc = 100.0 / len(risk_contributions)
     adjusted = []
     for rc, w in zip(risk_contributions, weights):
-        effective_rc = rc if rc > 0 else 0.01
+        effective_rc = max(rc, target_rc * 0.25)
         adjusted.append(w * (target_rc / effective_rc))
     total = sum(adjusted)
     return np.array([a / total for a in adjusted], dtype=float)
 
 
+# Worst fall from peak to bottom, so I know how bad it got in the last 60 days
 def calculate_max_drawdown(prices):
     if len(prices) <= 1:
         return 0.0
@@ -83,6 +89,7 @@ def calculate_max_drawdown(prices):
     return round(float(max_dd) * 100.0, 2)
 
 
+# Reads my portfolio.csv and turns names like apple into tickers like AAPL
 def load_portfolio(filepath="portfolio.csv"):
     stock_names = []
     tickers = []
@@ -110,6 +117,7 @@ def load_portfolio(filepath="portfolio.csv"):
     return stock_names, tickers, shares
 
 
+# Saves the downloaded prices so I can run again offline without internet anywhere. But only downloaded stocks not new stocks
 def save_csv(filename, df):
     with open(filename, "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
@@ -118,6 +126,7 @@ def save_csv(filename, df):
             writer.writerow([date.strftime("%Y-%m-%d")] + list(row))
 
 
+# Tries live data from Yahoo first, if no internet then uses the saved CSV files
 def load_data(tickers):
     try:
         import yfinance as yf
@@ -128,25 +137,27 @@ def load_data(tickers):
             volume = df["Volume"][tickers].ffill().bfill().astype(int)
             save_csv("prices.csv", close)
             save_csv("volumes.csv", volume)
-            print("Loaded live data from Yahoo Finance.")
+            print("Loaded live data from Yahoo Finance")
             return close, volume
 
     except Exception:
-        print("Live fetch unavailable. Checking old cache...")
+        print("Live fetch unavailable. Checking files old data...")
 
     try:
         close = pd.read_csv("prices.csv", index_col=0)
         volume = pd.read_csv("volumes.csv", index_col=0)
         missing = [t for t in tickers if t not in close.columns]
         if missing:
-            sys.exit(f"Offline error: Cached data missing tickers {', '.join(missing)}. Connect to internet.")
+            sys.exit(
+                f"Offline error: Cached data missing tickers {', '.join(missing)}. Connecct to internet.")
         print("Loaded cached offline data.")
         return close[tickers], volume[tickers]
 
     except FileNotFoundError:
-        sys.exit("Error: No internet connection and no cached CSV files found. Please connect to the internet and try again.")
+        sys.exit("Error: No internet connection and no cached CSV files found. Please connect to the internet and try  again.")
 
 
+# This is where everything comes together - load portfolio, get prices, print the 3 tables
 def main():
     filepath = sys.argv[1] if len(sys.argv) > 1 else "portfolio.csv"
 
@@ -174,7 +185,7 @@ def main():
     cov = returns.cov().values
 
     rc = calculate_risk_contribution(weights, cov)
-    rebal_w = rebalance_to_equal_risk(rc, weights)
+    rebal_w = rebalance_to_lower_risk(rc, weights)
     adv_vals = volumes_df[tickers].mean().values
 
     print("\n1. Weight vs True Risk Contribution:")
@@ -183,13 +194,13 @@ def main():
     for i in range(n):
         w_pct = weights[i] * 100
         diff = rc[i] - w_pct
-        note = "High Risk Contributor" if diff >= 10 else ("Low Risk" if diff <= -5 else "Normal")
+        note = "High Risk Contribution" if diff >= 10 else ("Low Risk" if diff <= -5 else "Normal")
         print(f"{stock_names[i]:<12} | {tickers[i]:<12} | {w_pct:>8.1f}% | {rc[i]:>8.1f}% | {note}")
 
     top2 = sum(sorted(rc, reverse=True)[:2])
     max_risk_diff = max(rc[i] - (weights[i] * 100) for i in range(n))
     if top2 >= 60.0:
-        print(f"\nWarning: Top 2 stocks make up {top2:.1f}% of total portfolio risk!")
+        print(f"\nWarning: Top 2 stocks make up {top2: .1f}% of total portfolio risk!")
         print("High concentration significantly increases vulnerability to drawdowns.")
     elif max_risk_diff < 10.0 and n >= 2:
         print("\nGood news: Portfolio is well-balanced across both weight and risk.")
@@ -200,16 +211,19 @@ def main():
     print("-" * 65)
     for i in range(n):
         slip, days = calculate_market_impact(shares[i], adv_vals[i], vols[i])
-        print(f"{tickers[i]:<12} | {shares[i]:>10,d} | {adv_vals[i]:>12,.0f} | {days:>10.1f} d | {slip:>9.2f}%")
+        print(
+            f"{tickers[i]:<12} | {shares[i]:>10,d} | {adv_vals[i]:>12,.0f} | {days:>10.1f} d | {slip:>9.2f}%")
 
-    print("\n3. Equal Risk Rebalance Suggestion:")
-    print(f"{'Ticker':<12} | {'Current Wt %':<13} | {'Suggested Wt %':<15} | {'Daily Volatility'}")
+    print("\n3. Lower-Risk Weight Suggestion:")
+    print(f"{'Ticker':<12} | {'Current Wt %':<13} | {'Suggestion Wt':<15} | {'Daily Volatility'}")
     print("-" * 65)
     for i in range(n):
-        print(f"{tickers[i]:<12} | {weights[i]*100:>11.1f}% | {rebal_w[i]*100:>13.1f}% | {vols[i]*100:>14.2f}%")
+        print(
+            f"{tickers[i]:<12} | {weights[i]*100:>11.1f}% | {rebal_w[i]*100:>13.1f}% | {vols[i]*100:>14.2f}%")
 
     port_sd = math.sqrt(np.array(weights) @ cov @ np.array(weights))
-    print(f"\nPortfolio Volatility: {port_sd * 100:.2f}% daily ({port_sd * math.sqrt(252) * 100:.1f}% annualized)")
+    print(
+        f"\nPortfolio Volatility: {port_sd * 100:.2f}% daily ({port_sd * math.sqrt(252) * 100:.1f}% annualized)")
     print("\nHistorical 60-Day Max Drawdowns:")
     for t in tickers:
         mdd = calculate_max_drawdown(prices_df[t].values)
