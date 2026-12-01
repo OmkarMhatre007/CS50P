@@ -1,10 +1,10 @@
 # Risk Ghost - Portfolio Risk Analyzer
 
-#### Video Demo: <URL HERE>
+#### Video Demo: https://youtu.be/lsedk29AxrI?si=5419E3LZmBWH4ZK_
 
 #### Description:
 
-Risk Ghost a Portfolio Risk Analyzer is a command-line tool that shows the hidden risk inside a stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much of the total risk each stock actually causes, how many days it would take to exit each position, and what selling could cost in slippage.
+Risk Ghost - Portfolio Risk Analyzer is a command-line tool that shows the hidden risk inside a stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much of the total risk each stock actually causes, how many days it would take to exit each position, and what selling could cost in slippage.
 
 The idea came from a simple observation: a portfolio can look diversified by weight and still be concentrated by risk. In one of my test portfolios, NVDA was only 13.9% of the money but 43.0% of the risk. In a more extreme test, it was 84.0% of the money and 98.1% of the risk, and exiting it would take 4.0 days. I call this risk you cannot see in the weights the "Ghost". I built this for CS50P using what I learned in Statistics about variance and covariance. These test portfolios are made up, not real fund holdings.
 
@@ -24,7 +24,7 @@ AAPL,15
 
 3. Run `python project.py` (or `python project.py other_file.csv`).
 
-Friendly names like `nvidia` are converted to tickers with a dictionary in the code. Any ticker such as `AAPL` or `RELIANCE.NS` also works. The program downloads about 60 trading days of prices and volumes from Yahoo Finance and prints the results.
+Friendly names like `nvidia` are converted to tickers with a dictionary in the code. Any ticker such as `AAPL` or `RELIANCE.NS` also works because it fetch stock with any valid ticker name from Yfinance. The program downloads about 60 trading days of prices and volumes from Yahoo Finance and prints the results.
 
 ### What It Prints
 
@@ -32,7 +32,7 @@ Friendly names like `nvidia` are converted to tickers with a dictionary in the c
 
 **2. Liquidity and Market Impact.** Days to Exit is `Shares / (0.20 * ADV)` with a minimum of 1.0 day, assuming I can sell only 20% of daily volume. Slippage is `0.05 + 0.5 * volatility * sqrt(Shares / ADV)`, a simplified square-root impact model.
 
-**3. Lower-Risk Weight Suggestion.** For each stock, `New Weight = Old Weight * (Target Risk / Current Risk)`, where the target is `100 / number of stocks`, then the weights are normalized to sum to 1. It is a one-step heuristic, so the result is closer to balanced risk, not exactly equal.
+**3. Lower-Risk Weight Suggestion.** For each stock, `New Weight = Old Weight * (Target Risk / max(Current Risk, Target Risk * 0.25))`, where the target is `100 / number of stocks`, then the weights are normalized to sum to 1. It is a one-step heuristic, so the result is closer to balanced risk, not exactly equal.
 
 It also prints portfolio volatility (daily and annualized) and each stock's max drawdown.
 
