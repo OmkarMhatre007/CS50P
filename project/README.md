@@ -4,7 +4,7 @@
 
 #### Description:
 
-Risk Ghost is a command-line tool that shows the hidden risk inside a stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much of the total risk each stock actually causes, how many days it would take to exit each position, and what selling could cost in slippage.
+Risk Ghost a Portfolio Risk Analyzer is a command-line tool that shows the hidden risk inside a stock portfolio. Most portfolio apps only show how much money you put in each stock. Risk Ghost shows how much of the total risk each stock actually causes, how many days it would take to exit each position, and what selling could cost in slippage.
 
 The idea came from a simple observation: a portfolio can look diversified by weight and still be concentrated by risk. In one of my test portfolios, NVDA was only 13.9% of the money but 43.0% of the risk. In a more extreme test, it was 84.0% of the money and 98.1% of the risk, and exiting it would take 4.0 days. I call this risk you cannot see in the weights the "Ghost". I built this for CS50P using what I learned in Statistics about variance and covariance. These test portfolios are made up, not real fund holdings.
 
