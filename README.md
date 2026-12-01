@@ -3,6 +3,7 @@
 <div align="center">
 
 [![Course](https://img.shields.io/badge/Harvard-CS50P-A51C30?style=for-the-badge&logo=harvard&logoColor=white)](https://cs50.harvard.edu/python/)
+[![Certificate](https://img.shields.io/badge/CS50P-Verified_Certificate-16A34A?style=for-the-badge&logo=harvard&logoColor=white)](https://cs50.harvard.edu/certificates/b26c2348-ea2b-4055-ab26-fe2763ad72cb)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Testing](https://img.shields.io/badge/Tested_with-pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://docs.pytest.org/)
 [![Quant Stack](https://img.shields.io/badge/Stack-NumPy%20%7C%20Pandas%20%7C%20yfinance-111827?style=for-the-badge)](#final-project--risk-ghost-portfolio-risk-analyzer)
@@ -50,10 +51,10 @@ pip install -r requirements.txt
 
 # Run against default portfolio.csv or supply a custom holdings CSV
 python project.py
-python project.py custom_portfolio.csv
+python project.py portfolio.csv
 
 # Run offline unit test suite (7 tests covering math, I/O, and network fallback)
-pytest -v test_project.py
+pytest test_project.py
 ```
 
 *Disclaimer: Built for educational and quantitative modeling practice using historical market data. Not financial advice.*
@@ -64,23 +65,26 @@ pytest -v test_project.py
 
 ```text
 CS50P/
-├── project/                 # Final Project: Risk Ghost (Portfolio Risk Analyzer)
-│   ├── project.py           # Core risk engine, market-impact model, CLI entrypoint
-│   ├── test_project.py      # Offline pytest suite (monkeypatched yfinance + tmp_path)
-│   ├── portfolio.csv        # Sample multi-market portfolio input
-│   ├── requirements.txt     # numpy, pandas, yfinance, pytest
-│   └── README.md            # Project architecture, math derivations, and design notes
-├── week0/                   # Functions & Variables
-├── week1/                   # Conditionals
-├── week2/                   # Loops
-├── week3/                   # Exceptions
-├── week4/                   # Libraries & CLI Arguments
-├── week5/                   # Unit Tests (pytest)
-├── week6/                   # File I/O, CSVs & Image Processing
-├── week7/                   # Regular Expressions
-├── week8/                   # Object-Oriented Programming
-├── week9/                   # Et Cetera (Sets, Type Hints, Generators, Recursion)
-└── README.md                # Repository documentation
+├── assets/
+│   └── cs50p-certificate.png       # Rendered preview of verified CS50P certificate
+├── project/                        # Final Project: Risk Ghost (Portfolio Risk Analyzer)
+│   ├── project.py                  # Core risk engine, market-impact model, CLI entrypoint
+│   ├── test_project.py             # Offline pytest suite (monkeypatched yfinance + tmp_path)
+│   ├── portfolio.csv               # Sample multi-market portfolio input
+│   ├── requirements.txt            # numpy, pandas, yfinance, pytest
+│   └── README.md                   # Project architecture, math derivations, and design notes
+├── week0/                          # Functions & Variables
+├── week1/                          # Conditionals
+├── week2/                          # Loops
+├── week3/                          # Exceptions
+├── week4/                          # Libraries & CLI Arguments
+├── week5/                          # Unit Tests (pytest)
+├── week6/                          # File I/O, CSVs & Image Processing
+├── week7/                          # Regular Expressions
+├── week8/                          # Object-Oriented Programming
+├── week9/                          # Et Cetera (Sets, Type Hints, Generators, Recursion)
+├── Omkar CS50P Certificate.pdf     # Official Harvard CS50P Certificate (PDF)
+└── README.md                       # Repository documentation
 ```
 
 ---
@@ -118,22 +122,17 @@ pytest -v project/test_project.py
 
 ## Harvard CS50P Certificate
 
-> **Status:** All coursework and final project completed — *Certificate link & image slot reserved below.*
+Awarded to **Omkar Mangesh Mhatre** for completing **Harvard University's CS50's Introduction to Programming with Python** (all 9 problem sets and the final project, 2026).
 
-<!--
-Once your Harvard CS50P verified certificate is issued:
-1. Save the certificate image inside the repo (e.g., `assets/cs50p-certificate.png`)
-2. Replace the placeholder block below with your verification URL and image path:
+<div align="center">
 
-[![CS50P Certificate](./assets/cs50p-certificate.png)](https://cs50.harvard.edu/certificates/YOUR_CERTIFICATE_ID)
+[![Harvard CS50P Certificate — Omkar Mangesh Mhatre](./assets/cs50p-certificate.png)](https://cs50.harvard.edu/certificates/b26c2348-ea2b-4055-ab26-fe2763ad72cb)
 
-- **Credential:** Harvard University — CS50's Introduction to Programming with Python (CS50P)
-- **Verification URL:** https://cs50.harvard.edu/certificates/YOUR_CERTIFICATE_ID
--->
+</div>
 
-| Credential | Institution | Status | Verification |
-| :--- | :--- | :--- | :--- |
-| **CS50's Introduction to Programming with Python (CS50P)** | Harvard University | Completed | *Pending certificate upload* |
+| Credential | Institution | Year | Files & Verification |
+| :--- | :--- | :---: | :--- |
+| **CS50's Introduction to Programming with Python (CS50P)** | Harvard University (Prof. David J. Malan) | 2026 | [Certificate PDF](./Omkar%20CS50P%20Certificate.pdf) · [Official Harvard Verification](https://cs50.harvard.edu/certificates/b26c2348-ea2b-4055-ab26-fe2763ad72cb) |
 
 ---
 
