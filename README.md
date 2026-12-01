@@ -29,9 +29,7 @@ This repository documents my end-to-end engineering work for **Harvard Universit
 
 ## Final Project — Risk Ghost (Portfolio Risk Analyzer)
 
-#### Project Video Demo: https://youtu.be/lsedk29AxrI?si=5419E3LZmBWH4ZK_
-
-> **Directory:** [`./project/`](./project/) · **Detailed Documentation:** [`project/README.md`](./project/README.md) · **Video Demo:** [YouTube Walkthrough](https://youtu.be/lsedk29AxrI?si=5419E3LZmBWH4ZK_)
+> **Directory:** [`./project/`](./project/) · **Detailed Documentation:** [`project/README.md`](./project/README.md) · **Project Video Demo:** [YouTube Walkthrough](https://youtu.be/lsedk29AxrI?si=5419E3LZmBWH4ZK_)
 
 Most retail portfolio trackers only report **capital allocation weights**. `Risk Ghost` surfaces the **hidden covariance-driven risk** ("the Ghost"), position-level **liquidation horizon**, and **expected execution slippage** across a multi-asset portfolio.
 
